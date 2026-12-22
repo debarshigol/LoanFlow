@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #stamp-paper-print,
+  #stamp-paper-print * {
+    visibility: visible;
+  }
+  #stamp-paper-print {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    padding-top: 2.5in; /* Space for physical stamp duty paper header */
+    padding-left: 0.75in;
+    padding-right: 0.75in;
+    background: white;
+    color: black;
+  }
+}
