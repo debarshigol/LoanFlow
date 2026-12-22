@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
@@ -7,9 +8,10 @@ import { createClient } from '@supabase/supabase-js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const DATA_DIR = path.join(__dirname, 'data');
+const baseWritableDir = process.env.VERCEL ? path.join(os.tmpdir(), 'loanflow') : __dirname;
+const DATA_DIR = path.join(baseWritableDir, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
-export const UPLOADS_DIR = path.join(__dirname, 'uploads');
+export const UPLOADS_DIR = path.join(baseWritableDir, 'uploads');
 
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
@@ -21,46 +23,51 @@ export const useSupabase = Boolean(supabaseUrl && supabaseKey);
 
 export const supabase = useSupabase ? createClient(supabaseUrl, supabaseKey) : null;
 
-export async function ensureSupabaseReady() {
-  if (!useSupabase) return;
-  try {
-    const { data: buckets } = await supabase.storage.listBuckets();
-    if (!buckets?.some((b) => b.name === supabaseBucket)) {
-      await supabase.storage.createBucket(supabaseBucket, { public: true });
+let initPromise = null;
+export function ensureSupabaseReady() {
+  if (!useSupabase) return Promise.resolve();
+  if (initPromise) return initPromise;
+  initPromise = (async () => {
+    try {
+      const { data: buckets } = await supabase.storage.listBuckets();
+      if (!buckets?.some((b) => b.name === supabaseBucket)) {
+        await supabase.storage.createBucket(supabaseBucket, { public: true });
+      }
+      const { data: existingStaff } = await supabase.from('staff_users').select('id').limit(1);
+      if (!existingStaff || existingStaff.length === 0) {
+        await supabase.from('staff_users').insert([
+          {
+            id: crypto.randomUUID(),
+            user_id: 'admin',
+            password_hash: 'admin123',
+            name: 'Rajesh Sharma (Lender)',
+            role: 'admin',
+            phone: '9876543210'
+          },
+          {
+            id: crypto.randomUUID(),
+            user_id: 'worker1',
+            password_hash: 'worker123',
+            name: 'Vikram Patel',
+            role: 'worker',
+            phone: '9876500001'
+          },
+          {
+            id: crypto.randomUUID(),
+            user_id: 'worker2',
+            password_hash: 'worker123',
+            name: 'Suresh Nair',
+            role: 'worker',
+            phone: '9876500002'
+          }
+        ]);
+        console.log('Seeded default staff_users (admin, worker1, worker2) into Supabase');
+      }
+    } catch (err) {
+      console.error('Supabase initialization warning:', err.message);
     }
-    const { data: existingStaff } = await supabase.from('staff_users').select('id').limit(1);
-    if (!existingStaff || existingStaff.length === 0) {
-      await supabase.from('staff_users').insert([
-        {
-          id: crypto.randomUUID(),
-          user_id: 'admin',
-          password_hash: 'admin123',
-          name: 'Rajesh Sharma (Lender)',
-          role: 'admin',
-          phone: '9876543210'
-        },
-        {
-          id: crypto.randomUUID(),
-          user_id: 'worker1',
-          password_hash: 'worker123',
-          name: 'Vikram Patel',
-          role: 'worker',
-          phone: '9876500001'
-        },
-        {
-          id: crypto.randomUUID(),
-          user_id: 'worker2',
-          password_hash: 'worker123',
-          name: 'Suresh Nair',
-          role: 'worker',
-          phone: '9876500002'
-        }
-      ]);
-      console.log('Seeded default staff_users (admin, worker1, worker2) into Supabase');
-    }
-  } catch (err) {
-    console.error('Supabase initialization warning:', err.message);
-  }
+  })();
+  return initPromise;
 }
 
 const defaultSeedData = () => ({

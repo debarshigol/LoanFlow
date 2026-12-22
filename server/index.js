@@ -22,6 +22,10 @@ const PORT = process.env.PORT || 4000;
 app.use(cors());
 app.use(express.json({ limit: '25mb' }));
 app.use('/uploads', express.static(UPLOADS_DIR));
+app.use('/api', async (_req, _res, next) => {
+  await ensureSupabaseReady();
+  next();
+});
 
 const upload = multer({ dest: path.join(UPLOADS_DIR, '_tmp') });
 
@@ -532,7 +536,11 @@ app.patch('/api/tasks/:id', async (req, res) => {
   }
 });
 
-app.listen(PORT, async () => {
-  await ensureSupabaseReady();
-  console.log(`Loan Management API running on http://localhost:${PORT} (${useSupabase ? 'Supabase' : 'Local JSON'} mode)`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, async () => {
+    await ensureSupabaseReady();
+    console.log(`Loan Management API running on http://localhost:${PORT} (${useSupabase ? 'Supabase' : 'Local JSON'} mode)`);
+  });
+}
+
+export default app;
