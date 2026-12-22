@@ -4,12 +4,15 @@ import { api } from '../api';
 import type { BorrowerPortalData, StaffUser } from '../types';
 
 interface LoginViewProps {
+  initialPortal?: 'admin' | 'worker' | 'borrower';
   onStaffLogin: (user: StaffUser) => void;
   onBorrowerLogin: (data: BorrowerPortalData) => void;
 }
 
-export function LoginView({ onStaffLogin, onBorrowerLogin }: LoginViewProps) {
-  const [mode, setMode] = useState<'staff' | 'borrower'>('staff');
+export function LoginView({ initialPortal, onStaffLogin, onBorrowerLogin }: LoginViewProps) {
+  const [mode, setMode] = useState<'staff' | 'borrower'>(
+    initialPortal === 'borrower' ? 'borrower' : 'staff'
+  );
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
@@ -38,11 +41,18 @@ export function LoginView({ onStaffLogin, onBorrowerLogin }: LoginViewProps) {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
       <div className="w-full max-w-sm bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-        <div className="flex items-center gap-2.5 mb-6">
-          <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center">
-            <ShieldCheck className="w-5 h-5" />
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <span className="text-lg font-semibold text-slate-900">LoanFlow</span>
           </div>
-          <span className="text-lg font-semibold text-slate-900">LoanFlow</span>
+          {initialPortal && (
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 capitalize">
+              {initialPortal}
+            </span>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl mb-5">
