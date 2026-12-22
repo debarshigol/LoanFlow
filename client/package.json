@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node -e \"const fs=require('fs');const html=fs.readFileSync('dist/index.html');['admin','worker','borrower','customer'].forEach(r=>{fs.mkdirSync('dist/'+r,{recursive:true});fs.writeFileSync('dist/'+r+'/index.html',html);fs.writeFileSync('dist/'+r+'.html',html);});\"",
     "preview": "vite preview"
   },
   "dependencies": {
